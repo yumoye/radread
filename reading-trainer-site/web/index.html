@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>RadRead: radiology reading and reporting practice</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free practice for junior radiologists. Read 191 real X-ray, CT and MRI cases on your own, write the report, then decide which AI prompts to trust. English and Chinese.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#eef3f9;--mut:#a5b2c1;--txt:#cfd8e3;--sel:#a9cbff;--on:#0c1a2e;--pn:#151b23;--ln:#2f3b4b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:#000;color:var(--ink);font:17px/1.6 "Instrument Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+html:lang(en) .zh,html:lang(zh) .en{display:none!important}
+a{color:var(--sel);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--sel);outline-offset:3px;border-radius:6px}
+.w{padding:0 var(--edge)}
+#lang button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 13px;border:0;border-radius:9px;background:none;color:var(--mut);cursor:pointer}
+#lang button[aria-pressed=true]{background:var(--sel);color:var(--on)}
+h1,h2,h3{font-weight:600;letter-spacing:-.015em;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,4.7vw,60px);line-height:1.08;letter-spacing:-.025em}
+h2{font-size:clamp(27px,3vw,38px);line-height:1.18}
+h3{font-size:20px;line-height:1.35}
+html:lang(zh) :is(h1,h2,h3){letter-spacing:0}html:lang(zh) h1{line-height:1.22;font-size:clamp(33px,4.2vw,54px)}
+p{margin:0}
+.txt{color:var(--txt);max-width:38em}.txt p+p{margin-top:16px}
+.txt+.txt{margin-top:16px}.src{font-size:15px;color:var(--mut)}
+/* Hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:56px;align-items:center;padding:44px 0 72px}
+.lead{margin:22px 0 30px;font-size:19px;color:var(--txt);max-width:31em}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:13px;font-weight:600;text-decoration:none;background:var(--sel);color:var(--on);transition:background .2s}
+.btn.b2{background:rgba(169,203,255,.13);color:var(--ink)}
+.ct{margin:0}
+.film{position:relative;aspect-ratio:1/.92;overflow:hidden;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.film div{position:absolute;left:0;right:0;top:0;aspect-ratio:1;background:url(thumb/scroll.webp) 0 0/600% 500%}
+.ct label{display:flex;align-items:center;gap:16px;font-size:15px;color:var(--txt)}
+.ct label span{flex:none;min-width:6.6em;font-variant-numeric:tabular-nums}
+.ct input{flex:1;height:44px;margin:0;accent-color:var(--sel);cursor:pointer}
+.ct figcaption{font-size:14px;color:var(--mut)}
+/* Sections */
+section{border-top:1px solid var(--ln);padding:72px 0}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px 64px}
+.bars{margin:32px 0 12px;display:grid;gap:14px;max-width:38em}
+.bars div{display:grid;gap:7px}
+.bars dt{color:var(--txt);font-size:16px}
+.bars i{flex:none}@media(max-width:350px){.bars dd{font-size:15px}}.bars dd{margin:0;display:flex;align-items:center;gap:12px;font-weight:600;white-space:nowrap}
+.bars i{height:14px;width:calc(var(--v)*.55);border-radius:4px;background:var(--sel)}
+.bars div+div i{background:#ff958f}
+.steps{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 28px}
+.steps img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 0 0 1px var(--ln);margin-bottom:20px}
+.steps p{margin-top:8px;color:var(--txt);font-size:16px}
+.mod{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px 32px;margin-top:40px}
+.mod h3 small{display:block;font-size:15px;font-weight:400;color:var(--mut)}
+.mod .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:20px 16px}
+.mod .thumbs a{display:block;min-height:0;text-decoration:none}
+.mod .thumbs i{display:block;width:auto;height:auto;aspect-ratio:3/2;border-radius:10px;margin-bottom:9px}
+.mod .thumbs b{display:block}.mod .thumbs small{display:block}
+.rows{margin:0;display:grid}
+.rows>div{padding:20px 0;border-bottom:1px solid var(--ln)}.rows>div:first-child{padding-top:4px}.rows>div:last-child{border:0;padding-bottom:0}
+.rows dt{font-size:19px;font-weight:600;line-height:1.35}
+.rows dd{margin:5px 0 0;color:var(--txt);max-width:36em}
+.two>div>h2+p{margin-top:16px;color:var(--txt)}
+footer{border-top:1px solid var(--ln);padding:36px 0 64px;color:var(--mut);font-size:15px}
+footer p{margin:0 0 8px;max-width:54em}
+/* Wide screens: narrow margins, text in two columns to keep lines short */
+@media(min-width:1200px){
+.hero{grid-template-columns:minmax(0,1fr) minmax(0,min(46%,calc(100vh - 210px),720px));gap:clamp(56px,5vw,96px);min-height:min(calc(100vh - 100px),800px);padding:24px 0 56px}
+h1{font-size:clamp(56px,5vw,84px)}html:lang(zh) h1{font-size:clamp(48px,4.3vw,72px)}
+.lead{font-size:clamp(19px,1.35vw,23px)}
+.two{grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:28px clamp(48px,4vw,80px)}
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(48px,4vw,80px)}
+.about .bars{margin:0 0 12px}
+.rows{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(48px,4vw,80px)}
+.rows.r3{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}
+.rows>div,.rows>div:first-child,.rows>div:last-child{padding:0 0 32px;border:0}
+.steps{gap:32px clamp(28px,2.6vw,48px)}
+.mod .thumbs{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px clamp(16px,1.4vw,24px)}
+}
+@media(hover:hover){.btn:hover{background:#c3dbff}.btn.b2:hover{background:rgba(169,203,255,.24)}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:36px;padding:28px 0 56px}.ct{max-width:520px}.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr);gap:40px}.steps li{max-width:520px}section{padding:56px 0}}
+@media(max-width:640px){.w{padding:0 18px}.lead{font-size:18px}.mod{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:36px}.mod h3{display:flex;align-items:baseline;gap:10px}.mod .thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}.btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style><link rel="stylesheet" href="nav.css"></head><body class="home">
+<!--HEADER-->
+<main class="w">
+<div class="hero">
+ <div>
+  <h1 data-zh="自己先读片，再核对 AI">Read the case yourself, then check the AI</h1>
+  <p class="lead" data-zh="RadRead 是给低年资放射科医生用的免费练习网站。您先独立看真实影像、写报告，再判断哪些 AI 提示可信、哪些有错。">RadRead is a free practice site for junior radiologists. You read real images on your own and write the report. Then you decide which AI prompts are right and which are wrong.</p>
+  <div class="btns"><a class="btn" href="xray/" data-zh="开始阅片">Start reading</a><a class="btn b2" href="#how" data-zh="了解练习流程">See how it works</a></div>
+  <p class="src" data-zh="191 例，17 个部位，涵盖 X 线、CT 和 MRI。不用注册。">191 cases across 17 body parts in X-ray, CT and MRI. No account needed.</p>
+ </div>
+ <figure class="ct">
+  <div class="film" id="film"><div role="img" data-zh-label="腹部 CT 横断面" data-en-label="Axial abdominal CT" aria-label="Axial abdominal CT"></div></div>
+  <label for="sl"><span id="so">Slice 1 / 270</span><input id="sl" type="range" min="0" max="29" value="8" data-zh-label="滚动层面" data-en-label="Scroll through slices" aria-label="Scroll through slices"></label>
+  <figcaption><span data-zh="拖动影像或滑块翻看腹部 CT。">Drag the image or the slider to scroll this abdominal CT.</span> <span data-zh="影像来自">Images from</span> <a href="http://medicaldecathlon.com/">Medical Segmentation Decathlon</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></figcaption>
+ </figure>
+</div>
+
+<section id="about" class="two">
+ <h2 data-zh="这个平台是做什么的">What RadRead is for</h2>
+ <div class="about">
+  <div>
+  <div class="txt">
+   <p data-zh="RadRead 帮您练两件事：不靠提示独立读片并写出完整报告，以及发现 AI 的错误。">RadRead helps you practice two things: reading a case and writing a full report without help, and noticing when an AI is wrong.</p>
+   <p data-zh="AI 提示出错时，医生很容易跟着错，经验少的医生受影响更大。一项研究让 27 名放射科医生借助 AI 分类乳腺 X 线片，AI 对错不同，低年资医生的正确率相差很大。">When an AI prompt is wrong, readers tend to follow it, and less experienced readers follow it more. In one study, 27 radiologists classified mammograms with AI help.</p>
+  </div>
+  <div class="txt">
+   <p data-zh="RadRead 会先锁定您自己的判断，再显示 AI 提示。部分提示是特意写错的，您需要回到影像上找依据，再决定采纳还是否定。">RadRead locks in your own answer before it shows any AI prompt. Some prompts are wrong on purpose, so you have to go back to the images before you accept or reject them.</p>
+   <p data-zh="这项研究说明了问题所在，但还没有研究证明 RadRead 的练习方法能减少这类错误。">The study shows the problem. Whether practice on RadRead reduces these errors has not been tested.</p>
+  </div>
+  </div>
+  <div>
+  <dl class="bars">
+   <div><dt data-zh="AI 正确时，低年资医生的正确率">Inexperienced readers, when the AI was right</dt><dd><i style="--v:80%"></i><span data-zh="接近 80%">nearly 80% correct</span></dd></div>
+   <div><dt data-zh="AI 错误时，低年资医生的正确率">Inexperienced readers, when the AI was wrong</dt><dd><i style="--v:20%"></i><span data-zh="不足 20%">below 20% correct</span></dd></div>
+  </dl>
+  <p class="src"><a href="https://www.rsna.org/media/press/i/2432" data-zh="RSNA 报道，Dratsch 等，Radiology 2023">Dratsch et al., Radiology 2023, reported by RSNA</a></p>
+  </div>
+ </div>
+</section>
+
+<section id="how">
+ <h2 data-zh="每个病例分三步">Each case has three steps</h2>
+ <ol class="steps">
+  <li><!--SHOT read--><h3 data-zh="1. 独立看片，边看边写">1. Read alone and write as you go</h3><p data-zh="翻看影像，写下所见和印象，选出您的判断和把握程度。锁定以后才会出现 AI 提示。">Scroll the images, write your findings and impression, then choose your answer and how sure you are. The AI prompts stay hidden until you lock it in.</p></li>
+  <li><!--SHOT check--><h3 data-zh="2. 逐条核对 AI">2. Check each AI prompt</h3><p data-zh="采纳、否定或存疑，并选出理由。报告此时仍然可以修改。">Accept it, reject it or mark it unsure, and give your reason. You can still edit the report.</p></li>
+  <li><!--SHOT review--><h3 data-zh="3. 看结果和点评">3. Review your answer</h3><p data-zh="对照参考判断和示例报告。系统还会检查报告里的左右、有无、完整性和结论。">Compare with the reference answer and a sample report. The site also checks your report for side errors, wrong negatives, gaps and an unclear impression.</p></li>
+ </ol>
+</section>
+
+<section id="cases">
+ <h2 data-zh="选一个部位开始">Choose a body part to start</h2>
+ <!--CASES-->
+</section>
+
+<section class="two">
+ <h2 data-zh="适合谁用">Who it is for</h2>
+ <dl class="rows r3">
+  <div><dt data-zh="住院医师和低年资放射科医生">Residents and junior radiologists</dt><dd data-zh="练习独立阅片、中英文报告书写，以及在 AI 出错时坚持自己看到的征象。">Practice reading alone, writing reports in English or Chinese, and trusting what you see when the AI is wrong.</dd></div>
+  <div><dt data-zh="带教老师">Teaching supervisors</dt><dd data-zh="让学员做同一组病例，再请他们把成绩复制给您，里面分别列出看 AI 之前和之后的正确率。">Give trainees the same cases and ask them to copy their results to you. Accuracy before and after seeing the AI is listed separately.</dd></div>
+  <div><dt data-zh="需要审核报告的医生">Anyone who signs reports</dt><dd><span data-zh="检查 11 份报告，找出写错的那一句。有的报告可能没有错。">Check 11 reports and find the sentence that is wrong. Some may have no error.</span> <a href="xray/#fix" data-zh="去做报告改错">Try Find the error</a></dd></div>
+ </dl>
+</section>
+
+<section id="next" class="two">
+ <div><h2 data-zh="接下来想加什么">What we plan to add</h2><p data-zh="这些功能还没有做好。我们会先做医生审核。">None of this is ready yet. Radiologist review comes first.</p></div>
+ <dl class="rows">
+  <div><dt data-zh="放射科医生逐例审核">Radiologist review of every case</dt><dd data-zh="由医生核对参考判断、AI 提示、示例报告和点评，并标明哪些病例已经审核。">Radiologists check the reference answers, AI prompts, sample reports and comments, and each reviewed case is marked.</dd></div>
+  <div><dt data-zh="更多病例和检查类型">More cases and more types of imaging</dt><dd data-zh="补充现有部位的病例，并加入超声等还没有的检查。">More cases for the current body parts, plus imaging we do not have yet, such as ultrasound.</dd></div>
+  <div><dt data-zh="难度分级">Difficulty levels</dt><dd data-zh="从典型表现开始，逐步过渡到细微和容易误判的病例。">Start with classic findings and move on to subtle cases and common traps.</dd></div>
+  <div><dt data-zh="带教班级">Classes for supervisors</dt><dd data-zh="老师可以布置病例，查看全班容易在哪里出错。">Assign cases and see where a group goes wrong.</dd></div>
+  <div><dt data-zh="跨设备保存记录">Progress on any device</dt><dd data-zh="自愿登录后，可以在电脑和手机上接着练。">Sign in if you want to, and continue on another computer or phone.</dd></div>
+ </dl>
+</section>
+</main>
+<footer><div class="w">
+<p data-zh="仅供非商业教学，不能用于诊断。AI 提示、示例报告和点评由 AI 编写，没有经过放射科医生审核。">For non-commercial teaching only, not for diagnosis. The AI prompts, sample reports and comments were written by AI and have not been checked by a radiologist.</p>
+<p data-zh="影像来自公开数据集，来源和许可写在各页的“依据与说明”里。">Images come from public datasets. Each page lists its sources and licenses under Evidence.</p>
+<p data-zh="作答记录只保存在这台设备的浏览器里。">Your answers stay in this browser on this device.</p>
+<p><span data-zh="想复习解剖，可以看">To review anatomy, see the</span> <a href="https://atlas.biomedcloud.org" data-zh="AI-Assisted Radiology Atlas">AI-Assisted Radiology Atlas</a></p>
+</div></footer>
+<script>
+const E=[...document.querySelectorAll("[data-zh]")];E.forEach(e=>e.dataset.en=e.dataset.en||e.textContent);
+const T={en:document.title,zh:"RadRead 影像阅片与报告训练"},K="cxr-trainer-lang",$=i=>document.getElementById(i);let L="en";
+// Hero CT: 30 frames in a 6x5 grid, taken from 270 slices
+const sl=$("sl"),film=$("film"),pic=film.firstElementChild;
+function draw(){const i=+sl.value,n=Math.round(i*269/29)+1;pic.style.backgroundPosition=i%6*20+"% "+(i/6|0)*25+"%";$("so").textContent=L==="zh"?`第 ${n} / 270 层`:`Slice ${n} / 270`;sl.setAttribute("aria-valuetext",$("so").textContent)}
+let run=0;const stop=()=>cancelAnimationFrame(run);
+sl.addEventListener("input",()=>{stop();draw()});
+film.addEventListener("pointerdown",e=>{stop();film.setPointerCapture(e.pointerId);const x=e.clientX,v=+sl.value,step=film.clientWidth/30;const mv=m=>{sl.value=v+Math.round((m.clientX-x)/step);draw()};
+ film.addEventListener("pointermove",mv);for(const t of["pointerup","pointercancel"])film.addEventListener(t,()=>film.removeEventListener("pointermove",mv),{once:true})});
+// Scroll a little on load to show that the images can be scrolled
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){sl.value=0;const im=new Image;im.onload=()=>{const t0=performance.now(),go=t=>{const p=Math.min(1,Math.max(0,(t-t0)/1800));sl.value=Math.round(8*(1-(1-p)**3));draw();if(p<1)run=requestAnimationFrame(go)};if(+sl.value===0)run=requestAnimationFrame(go)};im.src="thumb/scroll.webp"}
+function set(l,keep){L=l;document.documentElement.lang=l==="zh"?"zh-CN":"en";document.title=T[l];E.forEach(e=>e.textContent=e.dataset[l]);draw();
+  document.querySelectorAll("[data-zh-label]").forEach(e=>e.setAttribute("aria-label",e.getAttribute("data-"+l+"-label")));
+  document.querySelectorAll("#lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===l));if(keep)try{localStorage.setItem(K,l)}catch(e){}}
+$("lang").onclick=e=>{const l=e.target.dataset.lang;if(l)set(l,1)};
+// English on the first visit; a manual choice is remembered
+let l=null;try{l=localStorage.getItem(K)}catch(e){}
+set(l==="zh"?"zh":"en");
+</script><script src="nav.js"></script></body></html>

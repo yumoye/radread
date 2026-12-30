@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>阅片与报告训练</title>
+<meta name="description" content="中英双语影像阅片与报告书写训练工具（bilingual radiology reading and reporting trainer），包含胸片、胸部 CT、头颅 CT、腹部 CT、骨关节 X 线、乳腺 X 线、脑 MRI 和腰椎 MRI 病例。打开病例就能边看片边用中文或英文写所见和印象，锁定判断后再逐条采纳或否定模拟 AI 提示，由规则检查左右、否定词、完整性和结论。另有报告改错练习和成绩页。黑色背景、浅蓝色按钮的看片界面。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#eef3f9;--mut:#a5b2c1;--on:#0c1a2e;--sel:#a9cbff;--pn:#151b23;--in:#0a0e13;--hv:#263140;--ln:#2f3b4b;--ok:#7fdcae;--bad:#ff958f;--ai:#ffd76a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:200px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:20px;font-weight:600;margin:0;line-height:1.2}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:600;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px}
+h3{font-size:16px;font-weight:600;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:44em}
+a{color:var(--sel)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:10px 16px}
+.set{display:flex;background:var(--pn);border-radius:12px;flex-wrap:wrap}
+button,select,textarea,input{font:inherit;color:inherit}
+button,.set a{min-height:44px;padding:8px 14px;border:0;background:var(--pn);color:var(--ink);border-radius:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;transition:background .15s}
+.set button,.set a{background:none}
+button:hover,.set a:hover{background:var(--hv)}
+button[aria-pressed=true],.set a[aria-current],button.go{background:var(--sel);color:var(--on)}
+button.go{font-weight:600;padding:8px 20px}
+button.go:hover{background:#c3daff}
+button:disabled{opacity:.45;cursor:not-allowed}button.go:disabled:hover{background:var(--sel)}
+:focus-visible{outline:2px solid var(--sel);outline-offset:3px}
+#lang{margin-left:auto;padding:3px}#lang button{border-radius:9px;min-height:38px;padding:0 11px;font-size:14px;font-weight:600;color:var(--mut)}#lang button[aria-pressed=true]{color:var(--on)}
+.mut{color:var(--mut);font-size:14px}
+#read{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:0 16px 40px}
+#view{position:sticky;top:0;height:calc(100vh - 66px);height:calc(100dvh - 66px);display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+#pane{flex:1;min-height:0;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#000}
+#stage{height:100%;overflow:auto;display:grid;cursor:grab;touch-action:pan-x pan-y}
+#film{position:relative;margin:auto;line-height:0}
+#film canvas{width:100%;height:100%;display:block}
+#stage.ct{touch-action:none}#so{min-width:7.2em;font-variant-numeric:tabular-nums}
+#film .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);line-height:1.5}
+.jump{margin-top:10px;background:var(--in)}
+#film img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.box{position:absolute;border:2px solid var(--ai);border-radius:4px;line-height:1.3;pointer-events:none}
+.box.t{border:2px dashed var(--ok)}
+.box span{position:absolute;left:-2px;bottom:calc(100% + 3px);background:rgba(20,24,30,.88);color:var(--ai);font-size:14px;font-weight:600;padding:2px 7px;white-space:nowrap}
+.box.t span{color:var(--ok);bottom:auto;top:calc(100% + 3px)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.tools label{display:flex;align-items:center;gap:10px;color:var(--mut);flex:1 1 150px}
+.tools input{flex:1;width:60px;height:44px;accent-color:var(--sel)}
+#work{padding-bottom:40px}
+#strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+#strip button{width:44px;padding:0}
+#strip .done{color:var(--ok)}
+#strip .cur{background:var(--sel);color:var(--on);font-weight:600}
+#strip i{width:1px;background:var(--ln);margin:6px 4px}
+#partbox{display:flex;align-items:center;gap:12px;margin-bottom:12px}#partbox span{color:var(--mut);white-space:nowrap}#more{margin:-2px 0 12px;font-size:14px}
+#partbox select{margin:0;flex:1;max-width:340px}
+.steps{display:flex;gap:6px;list-style:none;margin:14px 0 20px;padding:0}
+.steps li{flex:1;border-top:3px solid var(--ln);font-size:14px;line-height:1.35;color:var(--mut)}
+.steps button{width:100%;min-height:44px;padding:6px 4px;background:none;border:0;border-radius:0 0 6px 6px;font:inherit;color:inherit;text-align:center}.steps button:hover{background:var(--ln);color:var(--ink)}
+#hint{margin:-8px 0 14px;color:var(--sel);font-weight:600}#hint:empty,#need:empty{display:none}#need{margin:0;align-self:center;flex:1 1 200px}
+.flash{outline:2px solid var(--sel);outline-offset:4px;border-radius:6px}
+.steps .on{border-color:var(--sel);color:var(--ink);font-weight:600}.steps .ok{border-color:var(--sel)}
+.row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:4px 0}
+.row>b{flex:1 1 7em;font-weight:400}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.ai,.verdict,blockquote{background:var(--pn);padding:14px 16px;border-radius:14px;margin:0 0 10px}
+.ai>div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+.ai>div:first-child span:last-child{color:var(--ai);font-weight:400;white-space:nowrap}
+.ai .set{background:var(--in);margin-top:10px;width:max-content;max-width:100%}
+select,textarea{width:100%;font-size:16px;border:1px solid var(--ln);border-radius:12px;background:var(--in)}
+select{min-height:44px;padding:8px 10px;margin-top:10px}
+textarea{line-height:1.7;padding:10px 12px;resize:vertical}
+label.f{display:block;font-weight:600;margin:14px 0 6px}
+.verdict{margin-bottom:16px;border:1px solid var(--ok)}
+.verdict.bad{border-color:var(--bad)}
+.verdict b{font-size:20px;font-weight:600;display:block;line-height:1.35;color:var(--ok);margin-bottom:4px}.verdict.bad b{color:var(--bad)}
+.chk{list-style:none;padding:0;margin:0}
+.chk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--ln)}
+.chk b{font-weight:600}.chk em{font-style:normal;font-weight:600;color:var(--ok)}.chk .no em{color:var(--bad)}
+.chk span{grid-column:1/-1;color:var(--mut);font-size:15px}.chk .no span{color:var(--ink)}
+blockquote p:last-child{margin:0}
+.page{max-width:1080px;margin:auto;padding:36px 16px 70px}
+.page>h2:not(:first-child),#basis h2:not(:first-child){margin-top:40px}
+.sent{display:block;width:100%;text-align:left;margin-bottom:6px;padding:10px 14px}
+.sent:disabled{opacity:1}
+.sent.hit[data-s]{background:#3a1c1e;color:var(--ink);box-shadow:inset 0 0 0 1px var(--bad)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:26px 0}
+.nums div{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px 20px 20px}
+.nums strong{display:block;font-size:44px;font-weight:600;line-height:1.15;color:var(--ok)}
+.nums .r strong{color:var(--bad)}
+.bar{display:grid;grid-template-columns:12.5em minmax(0,1fr) 4.5em;gap:12px;align-items:center;padding:5px 0}
+.bar div{height:14px;border-radius:7px;background:var(--pn);overflow:hidden}.bar i{display:block;height:100%;background:var(--sel)}
+.bar.r i{background:var(--bad)}
+#rep .f:first-child{margin-top:0}#rep{margin-bottom:22px}@media(min-width:861px){#torep,#tofilm{display:none}}
+@media(max-width:860px){#read{grid-template-columns:minmax(0,1fr)}#view{height:76vh;height:76dvh;position:relative}}
+@media(max-width:760px){header h1{flex:1}nav.set{order:3}}
+@media(max-width:480px){#slices label{flex-direction:column;align-items:stretch;gap:0;text-align:center}#slices input{width:100%;flex:none}header{gap:10px}.set a{padding:8px 10px}.bar{grid-template-columns:8.6em minmax(0,1fr) 3.6em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1 data-zh="阅片与报告训练" data-en="Reading and reporting trainer">阅片与报告训练</h1>
+<nav class="set" data-zh-label="页面" data-en-label="Pages" aria-label="页面">
+<a href="#xray" data-zh="X 线" data-en="X-ray">X 线</a><a href="#ctscan" data-zh="CT" data-en="CT">CT</a><a href="#mri" data-zh="MRI" data-en="MRI">MRI</a><a href="#fix" data-zh="报告改错" data-en="Find the error">报告改错</a><a href="#score" data-zh="成绩" data-en="Results">成绩</a><a href="#basis" data-zh="依据与说明" data-en="Evidence">依据与说明</a></nav>
+<div class="set" id="lang" role="group" aria-label="语言 Language"><button data-lang="en" lang="en">EN</button><button data-lang="zh" lang="zh">中文</button></div></header>
+<main>
+<section id="read">
+ <div id="view">
+  <div class="tools"><div class="set" id="views"><button id="v0" data-zh="正位" data-en="Frontal">正位</button><button id="v1" data-zh="侧位" data-en="Lateral">侧位</button></div>
+   <div class="set" id="wins" role="group" data-zh-label="窗位" data-en-label="Window" aria-label="窗位" hidden><button data-w="l" data-zh="肺窗" data-en="Lung">肺窗</button><button data-w="m" data-zh="纵隔窗" data-en="Soft tissue">纵隔窗</button><button data-w="b" data-zh="骨窗" data-en="Bone">骨窗</button></div>
+   <div class="set"><button id="zo" data-zh-label="缩小" data-en-label="Zoom out" aria-label="缩小">－</button><button id="zi" data-zh-label="放大" data-en-label="Zoom in" aria-label="放大">＋</button></div>
+   <button id="rs" data-zh="复位" data-en="Reset view">复位</button><button id="torep" data-zh="写报告" data-en="Write report">写报告</button></div>
+  <div id="pane"><div id="stage"><div id="film"></div></div></div>
+  <div class="tools" id="slices" hidden><button id="sp" data-zh-label="上一层" data-en-label="Previous slice" aria-label="上一层">↑</button><label for="sl"><span id="so"></span><input id="sl" type="range" min="1" max="411" value="1"></label><button id="sn" data-zh-label="下一层" data-en-label="Next slice" aria-label="下一层">↓</button></div>
+  <div class="tools">
+   <label for="br"><span data-zh="亮度" data-en="Brightness">亮度</span><input id="br" type="range" min="40" max="180" value="100"></label>
+   <label for="ct"><span data-zh="对比度" data-en="Contrast">对比度</span><input id="ct" type="range" min="60" max="300" value="120"></label>
+   <button id="inv" data-zh="反相" data-en="Invert">反相</button></div>
+ </div>
+ <div id="work"><label id="partbox" for="part"><span data-zh="部位" data-en="Body part">部位</span><select id="part"></select></label><!--MORE--><div id="strip" role="group" data-zh-label="病例" data-en-label="Cases" aria-label="病例"></div><div id="panel" aria-live="polite"></div></div>
+</section>
+<section id="fix" class="page" hidden></section>
+<section id="score" class="page" hidden></section>
+<section id="basis" class="page" hidden>
+<div data-only="zh"> <h2>为什么先独立看片，再看 AI</h2>
+ <p>27 名放射科医生各读 50 例乳腺 X 线片。AI 给出正确分类时，低年资医生（11 人）的正确率接近 80%；AI 给错时，降到不足 20%。平均经验超过 15 年的医生也从 82% 降到 45.5%。<a href="https://www.rsna.org/media/press/i/2432">RSNA 报道，Dratsch 等，Radiology 2023</a></p>
+ <p>2026 年一项胸部影像研究里，10 名读者先独立阅片，再看大模型的建议。低经验组接受了 45.8% 的错误建议，高经验组为 30.4%。AI 的理由写得越好，错误建议越容易被接受。<a href="https://pubs.rsna.org/doi/10.1148/radiol.253397">Song 等，Radiology 2026</a></p>
+ <p>这两项研究说明 AI 出错会带偏医生，但没有证明本工具的练习方法能减少这种影响。</p>
+ <h2>为什么重点查左右和有无</h2>
+ <p>巴塞尔大学医院比对了 78,625 份报告的住院医初稿和上级医生签发稿。改动最多的词是“有一个 / 无”和“左 / 右”，大约每 9 到 14 份报告就会改一次。结构化报告减少了总改动，但没有减少这两类错误。原文是德语报告。<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7979672">Vosshenrich 等，2020</a></p>
+ <h2>使用范围</h2>
+ <p>仅供教学，不能用于诊断。平片、CT 和 MRI 都是压缩后的图片，不是 DICOM 原图，细小病变可能看不清。CT 只显示原有层面，没有插值；MRI 的处理方式见下面的来源说明。每例的层数和层距写在滑块旁边。</p>
+ <p>AI 提示是为训练编写的模拟内容，不来自任何真实产品。对错比例是刻意安排的，不代表真实 AI 的准确率。</p>
+ <p>胸片的参考判断以数据集里的原始放射报告为准，没有 CT 或病理证实。乳腺 X 线以数据集附带的放射报告为准，没有病理证实。其他部位的数据集没有放射报告，参考判断依据数据集标注，每例点评里写明了哪些由标注提供、哪些由 AI 看图得出。病变框、示例报告和点评由 AI 编写，没有经过放射科医生审核，用于正式教学前请由上级医生逐例审核。</p>
+ <p>报告检查支持中文和英文，按关键词和句式判断，少见的写法可能误判。请把它当作签发前的提醒，不要当作评分依据。</p>
+ <h2>影像来源</h2>
+ <p>多个数据集不允许商业使用，请只在非商业教学中使用本页。</p>
+ <h3>胸片</h3>
+ <p>Indiana University Chest X-ray Collection，Kohli MD、Rosenman M，经美国国家医学图书馆 <a href="https://openi.nlm.nih.gov/">Open-i</a> 提供，许可为 <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>。影像文件和英文报告文字未作修改，标注单独叠加显示。</p>
+ <h3>骨关节 X 线</h3>
+ <p><a href="https://figshare.com/articles/dataset/The_dataset/22363012">FracAtlas</a>，Abedeen I 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，10 例骨折，图像编号 IMG0002311、2312、2302、2305、2320、2321、2347、2348、2330、2331、2318、2319、2338、2375、2376、0188、0189、2308。<a href="https://figshare.com/articles/dataset/A_Radiograph_Dataset_for_the_Classification_Localization_and_Segmentation_of_Primary_Bone_Tumors/27865398">BTXRD</a>，Yao S 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，6 例骨肿瘤和 4 例无肿瘤对照，图像编号 IMG000463、000216、000267、000823、000453、000412、002979、003629、003360、001944。图片已裁到检查部位、调整对比度并压缩。</p>
+ <h3>乳腺 X 线</h3>
+ <p><a href="https://doi.org/10.6084/m9.figshare.24522883.v2">DMID</a>（Digital mammography Dataset for Breast Cancer Diagnosis Research），Oza P 等。数据页没有列出标准许可，只写明仅限研究和教育用途。14 例，每例 2 张，图像编号 003、005、024、025、028、029、031、032、043、044、065 至 068、073、074、091、093、111、112、114、116、286、288、304、305、328、329。图片已裁剪并压缩。</p>
+ <h3>儿童腕关节 X 线</h3>
+ <p>影像、骨折位置、分型、年龄和左右来自 <a href="https://doi.org/10.6084/m9.figshare.14825193">GRAZPEDWRI-DX</a> 数据集（奥地利格拉茨医科大学，Nagy 等，<a href="https://doi.org/10.1038/s41597-022-01328-z">2022 年论文</a>），许可 CC BY 4.0。图片缩放并压缩，没有裁剪。</p>
+ <h3>口腔全景片</h3>
+ <p>影像和牙位标注来自 <a href="https://zenodo.org/records/7812323">DENTEX 2023</a> 数据集（Hamamci 等），许可 CC BY 4.0。图片缩小并压缩，没有裁剪。</p>
+ <h3>胸部 CT</h3>
+ <p>胸部 CT 来自以下公开数据集，已裁剪、调窗并压缩：<a href="https://zenodo.org/records/18256797">ChestPathCT5-S100</a>（CC0，3 例）；<a href="https://zenodo.org/records/20272295">TotalSegmentator 胸腔与心包积液训练集</a>（CC BY 4.0，2 例）；<a href="https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX">LIDC-IDRI</a>（CC BY 3.0，2 例，LIDC-IDRI-0925 和 0731，分割来自 <a href="https://doi.org/10.7937/TCIA.2018.h7umfurq">DICOM-LIDC-IDRI-Nodules</a>）；<a href="https://doi.org/10.7937/K9/TCIA.2017.7hs46erv">NSCLC Radiogenomics</a>（CC BY 3.0，1 例，R01-018）；<a href="https://zenodo.org/records/3893496">RibFrac 验证集</a>（CC BY-NC 4.0，1 例，RibFrac488）；<a href="https://zenodo.org/records/3757476">COVID-19 CT Lung and Infection Segmentation</a>（CC BY 4.0，1 例，coronacases_002）。</p>
+ <p>每例 153 到 411 层，层距 0.625 到 1.5 mm。第 3、5、6 例的层厚取自 DICOM 文件头，分别为 1、0.625、1.25 mm。第 8 例层距 0.625 mm，第 2、7、10 例层距 1.25 mm，这 4 例的数据文件没有记录层厚。第 1、4 例由数据集方重采样到 1.5 mm，第 9 例层距 1.5 mm，都不算薄层。</p>
+ <h3>头颅 CT</h3>
+ <p><a href="http://headctstudy.qure.ai/dataset">CQ500</a>，Chilamkurthy S 等，许可为 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>，11 例，编号 434、406、155、47、111、137、458、449、2、186、378。每例 212 到 236 层，层厚 0.625 mm。已裁剪、调窗并压缩；脑窗和硬膜下窗每层是相邻 4 层（约 2.5 mm）的平均，用来降低噪声，骨窗是原始薄层。这部分图片和标注按相同许可提供。</p>
+ <h3>腹部 CT</h3>
+ <p><a href="http://medicaldecathlon.com/">Medical Segmentation Decathlon</a>，Antonelli M 等，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，7 例，编号 liver_93、105、82，pancreas_414、075、379，colon_212。<a href="https://zenodo.org/records/10047292">TotalSegmentator v2</a>，Wasserthal J 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，3 例，编号 s0306、s0965、s1374。每例 121 到 288 层，层距 0.8 到 1.5 mm。TotalSegmentator 的 3 例由数据集方重采样到 1.5 mm，不算薄层。liver_93、82 每层是相邻 3 层的平均；liver_105 每层是相邻 4 层的平均，并且隔层取图。图片已裁剪、调窗并压缩。Decathlon 的图片和标注按相同许可提供。</p>
+ <h3>脊柱 CT</h3>
+ <p><a href="https://zenodo.org/records/7049844">CSI 2014 椎体分割挑战赛数据</a>，Yao J 等，许可为 Open Data Commons，4 例，编号 case2、17、19、20。<a href="https://doi.org/10.7937/kh36-ds04">Spine-Mets-CT-SEG</a>，经 NCI Imaging Data Commons 获取，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，6 例，编号 14650、11471、13683、14151、13641、13653。每例横断面 165 到 256 层，层距 1 到 2 mm。Spine-Mets-CT-SEG 每层是相邻 2 层的平均（13653 为 3 层）。矢状面由横断面重建，经插值，每层约 2 mm，从患者右侧排到左侧。图片已裁剪、调窗并压缩。</p>
+ <h3>骨盆 CT</h3>
+ <p><a href="https://zenodo.org/records/10927452">PENGWIN 2024 骨盆骨折 CT 训练集</a>，Liu Y 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，8 例，编号 094、040、013、018、065、087、017、048。<a href="https://zenodo.org/records/10047292">TotalSegmentator v2</a>，Wasserthal J 等，许可为 CC BY 4.0，1 例，编号 s0426。每例横断面 156 到 286 层，层距 0.8 到 1.5 mm。冠状面由横断面重建，经插值，每层约 2.5 mm，从前向后排列。TotalSegmentator 由数据集方重采样到 1.5 mm，不算薄层。图片已裁剪、调窗并压缩。</p>
+ <h3>肾脏 CT</h3>
+ <p><a href="https://doi.org/10.7937/TCIA.2019.IX49E8NX">C4KC-KiTS</a>，Heller N 等，经 NCI Imaging Data Commons 获取，许可为 <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>，6 例，编号 KiTS-00003、00165、00116、00067、00078、00042；年龄、大小和病理取自 <a href="https://github.com/neheller/kits23">KiTS23</a> 的临床数据。<a href="https://zenodo.org/records/10047292">TotalSegmentator v2</a>，Wasserthal J 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，2 例，编号 s0150、s0329。每例横断面 150 到 211 层，层距 1 到 1.5 mm，00116 每层是相邻 2 层的平均。冠状面由横断面重建，经插值，每层约 3 mm，从前向后排列。图片已裁剪、调窗并压缩。</p>
+ <h3>脑 MRI</h3>
+ <p><a href="https://zenodo.org/records/7960856">ISLES 2022</a>，Hernandez Petzsche MR、de la Rosa E 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，6 例，编号 0207、0243、0175、0142、0230、0151，有 DWI、ADC 和 FLAIR 三个序列，层距 4 到 4.8 mm，FLAIR 已对齐到 DWI 的层面。<a href="http://medicaldecathlon.com/">Medical Segmentation Decathlon</a> 脑肿瘤部分，Antonelli M 等，许可为 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>，6 例，编号 BRATS_286、033、115、288、341、050，有 FLAIR、T1、T1 增强和 T2 四个序列，每层是相邻 2 层的平均，层距 2 mm。两个数据集都已去除颅骨，图像又经裁剪、调整明暗并压缩。脑肿瘤图片按相同许可提供。</p>
+ <h3>腰椎 MRI</h3>
+ <p><a href="https://zenodo.org/records/10159290">SPIDER</a>，van der Graaf JW 等，许可为 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，7 例，编号 237、174、95、252、254、218、200，有矢状位 T2 和 T1，每例 17 到 32 层，层距 3.3 到 4.4 mm。已调整明暗并压缩。层面从患者右侧排到左侧。</p>
+ <h3>膝关节 MRI</h3>
+ <p>影像和前交叉韧带标注来自 <a href="https://doi.org/10.1016/j.cmpb.2016.12.006">KneeMRI</a> 数据集（克罗地亚里耶卡临床医院中心，Štajduhar、Mamula、Miletić、Ünal，2017），许可 CC BY-NC-ND 4.0，不允许商业使用，也不允许改作。这里保留完整画面和全部层面，只换算成 8 位灰度并放大、压缩。</p>
+ <h3>前列腺 MRI</h3>
+ <p>影像来自 <a href="https://zenodo.org/records/6624726">PI-CAI</a> 公开训练集（Saha、Bosma、Twilt、van Ginneken 等），病灶勾画和临床表来自 <a href="https://github.com/DIAGNijmegen/picai_labels">picai_labels</a>，许可 CC BY-NC 4.0，不允许商业使用。画面裁到前列腺周围 11 cm，ADC 和 DWI 重采样到 T2 的层面。</p>
+ <h3>肝脏 MRI</h3>
+ <p>影像、病灶勾画和临床表来自 <a href="https://zenodo.org/records/21992461">OpenSwissHCC</a> 数据集（瑞士洛桑，Cazzagon、Monnin、Fernandes Mendes、Jreige），许可 CC BY 4.0。只保留肝脏上下范围内的层面，各期重采样到门脉期的层面，T2 保留自己的层面。</p>
+ <h3>子宫 MRI</h3>
+ <p>影像和勾画来自 <a href="https://doi.org/10.6084/m9.figshare.23541312.v3">UMD 子宫肌瘤 MRI 数据集</a>（<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11035617/">2024 年论文</a>）。论文许可为 CC BY 4.0，数据下载页没有写明许可名称，对外发布前请先核实。画面裁到子宫周围，保留全部层面。</p>
+ <!--ZH-->
+</div>
+<div data-only="en" lang="en" hidden><h2>Why read alone before you see the AI</h2>
+ <p>Twenty-seven radiologists each read 50 mammograms. When the AI gave the right category, the 11 inexperienced readers were correct in almost 80% of cases. When the AI was wrong, that fell below 20%. Readers with more than 15 years of experience on average also dropped, from 82% to 45.5%. <a href="https://www.rsna.org/media/press/i/2432">RSNA news release on Dratsch et al., Radiology 2023</a></p>
+ <p>In a 2026 chest imaging study, 10 readers read alone first and then saw advice from a large language model. The low-expertise group accepted 45.8% of incorrect suggestions, against 30.4% in the high-expertise group. Better-written AI reasoning made wrong advice easier to accept. <a href="https://pubs.rsna.org/doi/10.1148/radiol.253397">Song et al., Radiology 2026</a></p>
+ <p>These studies show that AI errors mislead readers. They do not show that the exercises here reduce the effect.</p>
+ <h2>Why the checks focus on side and on present or absent</h2>
+ <p>University Hospital Basel compared residents’ drafts with the signed versions of 78,625 reports. The words changed most were “one / none” and “left / right”, about once every 9 to 14 reports. Structured reporting lowered the total number of edits but not these two errors. The reports were in German. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7979672">Vosshenrich et al., 2020</a></p>
+ <h2>Limits</h2>
+ <p>For teaching only, not for diagnosis. X-rays, CTs and MRIs are compressed pictures, not original DICOM, so small lesions may be hard to see. CTs show only the slices that exist, with no interpolation. The source notes below say how MRI slices were prepared. The number of slices and their spacing are next to the slider.</p>
+ <p>The AI prompts were written for training and come from no real product. The share of wrong prompts is deliberate and does not reflect real AI accuracy.</p>
+ <p>Chest X-ray reference answers follow the original radiology reports in the dataset, without CT or pathology proof. Mammography answers follow the radiology reports supplied with that dataset, without pathology proof. The other datasets have no radiology reports, so those answers follow the dataset labels. Each review says what came from the labels and what AI read from the images. Lesion boxes, sample reports and comments were written by AI and have not been checked by a radiologist. Have a senior radiologist review every case before formal teaching.</p>
+ <p>The report check works in Chinese and English and relies on keywords and sentence patterns. Unusual wording may be misjudged. Use it as a reminder before signing, not as a grade.</p>
+ <h2>Image sources</h2>
+ <p>Several datasets do not allow commercial use. Use this page only for non-commercial teaching.</p>
+ <h3>Chest X-ray</h3>
+ <p>Indiana University Chest X-ray Collection, Kohli MD and Rosenman M, provided by the US National Library of Medicine through <a href="https://openi.nlm.nih.gov/">Open-i</a> under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. Image files and English report text are unmodified, and marks are drawn as a separate layer.</p>
+ <h3>Bone X-ray</h3>
+ <p><a href="https://figshare.com/articles/dataset/The_dataset/22363012">FracAtlas</a>, Abedeen I et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 10 fracture cases, images IMG0002311, 2312, 2302, 2305, 2320, 2321, 2347, 2348, 2330, 2331, 2318, 2319, 2338, 2375, 2376, 0188, 0189 and 2308. <a href="https://figshare.com/articles/dataset/A_Radiograph_Dataset_for_the_Classification_Localization_and_Segmentation_of_Primary_Bone_Tumors/27865398">BTXRD</a>, Yao S et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 6 bone tumors and 4 films without a tumor, images IMG000463, 000216, 000267, 000823, 000453, 000412, 002979, 003629, 003360 and 001944. Films were cropped to the body part, contrast-adjusted and compressed.</p>
+ <h3>Mammography</h3>
+ <p><a href="https://doi.org/10.6084/m9.figshare.24522883.v2">DMID</a> (Digital mammography Dataset for Breast Cancer Diagnosis Research), Oza P et al. The data page lists no standard license and states that use is limited to research and education. 14 cases with 2 films each, images 003, 005, 024, 025, 028, 029, 031, 032, 043, 044, 065 to 068, 073, 074, 091, 093, 111, 112, 114, 116, 286, 288, 304, 305, 328 and 329. Films were cropped and compressed.</p>
+ <h3>Pediatric wrist X-ray</h3>
+ <p>Images, fracture sites, classes, age and side come from the <a href="https://doi.org/10.6084/m9.figshare.14825193">GRAZPEDWRI-DX</a> dataset (Medical University of Graz, Austria; Nagy et al., <a href="https://doi.org/10.1038/s41597-022-01328-z">2022 paper</a>), licensed CC BY 4.0. Images are resized and compressed, not cropped.</p>
+ <h3>Dental panoramic X-ray</h3>
+ <p>Images and tooth labels come from the <a href="https://zenodo.org/records/7812323">DENTEX 2023</a> dataset (Hamamci et al.), licensed CC BY 4.0. Images are reduced and compressed, not cropped.</p>
+ <h3>Chest CT</h3>
+ <p>The chest CTs come from these public datasets and were cropped, windowed and compressed: <a href="https://zenodo.org/records/18256797">ChestPathCT5-S100</a> (CC0, 3 cases); <a href="https://zenodo.org/records/20272295">TotalSegmentator pleural and pericardial effusion training data</a> (CC BY 4.0, 2 cases); <a href="https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX">LIDC-IDRI</a> (CC BY 3.0, 2 cases, LIDC-IDRI-0925 and 0731, outlines from <a href="https://doi.org/10.7937/TCIA.2018.h7umfurq">DICOM-LIDC-IDRI-Nodules</a>); <a href="https://doi.org/10.7937/K9/TCIA.2017.7hs46erv">NSCLC Radiogenomics</a> (CC BY 3.0, 1 case, R01-018); <a href="https://zenodo.org/records/3893496">RibFrac validation set</a> (CC BY-NC 4.0, 1 case, RibFrac488); <a href="https://zenodo.org/records/3757476">COVID-19 CT Lung and Infection Segmentation</a> (CC BY 4.0, 1 case, coronacases_002).</p>
+ <p>Each case has 153 to 411 slices, 0.625 to 1.5 mm apart. Slice thickness for cases 3, 5 and 6 comes from the DICOM headers: 1, 0.625 and 1.25 mm. Case 8 has 0.625 mm spacing and cases 2, 7 and 10 have 1.25 mm spacing, but their files do not record slice thickness. Cases 1 and 4 were resampled to 1.5 mm by the dataset authors and case 9 has 1.5 mm spacing, so these three are not thin-slice.</p>
+ <h3>Head CT</h3>
+ <p><a href="http://headctstudy.qure.ai/dataset">CQ500</a>, Chilamkurthy S et al., <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, 11 cases, numbers 434, 406, 155, 47, 111, 137, 458, 449, 2, 186 and 378. Each has 212 to 236 slices, 0.625 mm thick. Scans were cropped, windowed and compressed. Each brain and subdural slice is the average of 4 neighboring slices (about 2.5 mm) to reduce noise. The bone window shows the original thin slices. These images and their annotations are provided under the same license.</p>
+ <h3>Abdominal CT</h3>
+ <p><a href="http://medicaldecathlon.com/">Medical Segmentation Decathlon</a>, Antonelli M et al., <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, 7 cases: liver_93, 105 and 82, pancreas_414, 075 and 379, and colon_212. <a href="https://zenodo.org/records/10047292">TotalSegmentator v2</a>, Wasserthal J et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 3 cases: s0306, s0965 and s1374. Each has 121 to 288 slices, 0.8 to 1.5 mm apart. The 3 TotalSegmentator cases were resampled to 1.5 mm by the dataset authors, so they are not thin-slice. Each slice of liver_93 and 82 is the average of 3 neighboring slices. Each slice of liver_105 is the average of 4, and every second slice is shown. Scans were cropped, windowed and compressed. The Decathlon images and their annotations are provided under the same license.</p>
+ <h3>Spine CT</h3>
+ <p><a href="https://zenodo.org/records/7049844">CSI 2014 vertebra segmentation challenge data</a>, Yao J et al., Open Data Commons license, 4 cases: case2, 17, 19 and 20. <a href="https://doi.org/10.7937/kh36-ds04">Spine-Mets-CT-SEG</a> via the NCI Imaging Data Commons, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 6 cases: 14650, 11471, 13683, 14151, 13641 and 13653. Each has 165 to 256 axial slices, 1 to 2 mm apart. Each Spine-Mets-CT-SEG slice averages 2 neighboring slices (3 for 13653). Sagittal views were rebuilt from the axial slices with interpolation, about 2 mm per slice, from the patient’s right to left. Scans were cropped, windowed and compressed.</p>
+ <h3>Pelvic CT</h3>
+ <p><a href="https://zenodo.org/records/10927452">PENGWIN 2024 pelvic fracture CT training set</a>, Liu Y et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 8 cases: 094, 040, 013, 018, 065, 087, 017 and 048. <a href="https://zenodo.org/records/10047292">TotalSegmentator v2</a>, Wasserthal J et al., CC BY 4.0, 1 case: s0426. Each has 156 to 286 axial slices, 0.8 to 1.5 mm apart. Coronal views were rebuilt from the axial slices with interpolation, about 2.5 mm per slice, from front to back. The TotalSegmentator case was resampled to 1.5 mm by the dataset authors, so it is not thin-slice. Scans were cropped, windowed and compressed.</p>
+ <h3>Kidney CT</h3>
+ <p><a href="https://doi.org/10.7937/TCIA.2019.IX49E8NX">C4KC-KiTS</a>, Heller N et al., via the NCI Imaging Data Commons, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, 6 cases: KiTS-00003, 00165, 00116, 00067, 00078 and 00042. Age, size and pathology come from the <a href="https://github.com/neheller/kits23">KiTS23</a> clinical data. <a href="https://zenodo.org/records/10047292">TotalSegmentator v2</a>, Wasserthal J et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 2 cases: s0150 and s0329. Each has 150 to 211 axial slices, 1 to 1.5 mm apart. Each slice of 00116 averages 2 neighboring slices. Coronal views were rebuilt from the axial slices with interpolation, about 3 mm per slice, from front to back. Scans were cropped, windowed and compressed.</p>
+ <h3>Brain MRI</h3>
+ <p><a href="https://zenodo.org/records/7960856">ISLES 2022</a>, Hernandez Petzsche MR, de la Rosa E et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 6 cases: 0207, 0243, 0175, 0142, 0230 and 0151, with DWI, ADC and FLAIR, slices 4 to 4.8 mm apart. FLAIR was aligned to the DWI slices. <a href="http://medicaldecathlon.com/">Medical Segmentation Decathlon</a>, brain tumor task, Antonelli M et al., <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, 6 cases: BRATS_286, 033, 115, 288, 341 and 050, with FLAIR, T1, T1+C and T2. Each slice averages 2 neighboring slices, 2 mm apart. The skull was already removed in both datasets. Images were cropped, adjusted for brightness and compressed. The brain tumor images are provided under the same license.</p>
+ <h3>Lumbar spine MRI</h3>
+ <p><a href="https://zenodo.org/records/10159290">SPIDER</a>, van der Graaf JW et al., <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 7 cases: 237, 174, 95, 252, 254, 218 and 200, with sagittal T2 and T1, 17 to 32 slices each, 3.3 to 4.4 mm apart. Images were adjusted for brightness and compressed. Slices run from the patient's right to left.</p>
+ <h3>Knee MRI</h3>
+ <p>Images and ACL labels come from the <a href="https://doi.org/10.1016/j.cmpb.2016.12.006">KneeMRI</a> dataset (Clinical Hospital Centre Rijeka, Croatia; Štajduhar, Mamula, Miletić, Ünal, 2017), licensed CC BY-NC-ND 4.0, with no commercial use and no derivatives. The full frame and every slice are kept. Images are only converted to 8-bit gray, enlarged and compressed.</p>
+ <h3>Prostate MRI</h3>
+ <p>Images come from the <a href="https://zenodo.org/records/6624726">PI-CAI</a> public training set (Saha, Bosma, Twilt, van Ginneken et al.). Lesion outlines and the clinical table come from <a href="https://github.com/DIAGNijmegen/picai_labels">picai_labels</a>. Licensed CC BY-NC 4.0, no commercial use. Images are cropped to 11 cm around the prostate, with ADC and DWI resampled to the T2 slices.</p>
+ <h3>Liver MRI</h3>
+ <p>Images, lesion outlines and the clinical table come from the <a href="https://zenodo.org/records/21992461">OpenSwissHCC</a> dataset (Lausanne, Switzerland; Cazzagon, Monnin, Fernandes Mendes, Jreige), licensed CC BY 4.0. Only slices covering the liver are kept. The phases are resampled to the portal venous slices, and T2 keeps its own slices.</p>
+ <h3>Uterus MRI</h3>
+ <p>Images and outlines come from the <a href="https://doi.org/10.6084/m9.figshare.23541312.v3">UMD uterine myoma MRI dataset</a> (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11035617/">2024 paper</a>). The paper is licensed CC BY 4.0. The download page does not name a license, so check it before any public release. Images are cropped around the uterus, with every slice kept.</p>
+ <!--EN-->
+</div>
+</section>
+</main>
+<script src="reports.js"></script><script src="cases.js"></script><script src="cases.en.js"></script><script src="ct.js"></script><script src="checker.js"></script><script src="regions.js"></script><script src="head.js"></script><script src="bone.js"></script><script src="abd.js"></script><script src="ct2.js"></script><script src="mammo.js"></script><script src="mri.js"></script><script src="mri2.js"></script><script src="xray2.js"></script><script src="app.js"></script>
+</body></html>

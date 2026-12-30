@@ -1,0 +1,12 @@
+# Downloaded by fetch_data.py
+reading-trainer/img/
+reading-trainer/ct/
+reading-trainer/cases.js
+reading-trainer/cases.en.js
+reading-trainer/reports.js
+reading-trainer-site/web/shots/
+/dist/
+*.zip
+__pycache__/
+.env*
+.DS_Store
